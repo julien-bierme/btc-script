@@ -85,8 +85,8 @@ systemctl list-timers webjob-btc.timer
 
 ## 3. Configuration de production dans `core/infra-ops/`
 
-Crée le répertoire de configuration dédié à `oci-juliensrv` :
+Crée le répertoire de configuration dédié à `oci-machine` :
 ```bash
-mkdir -p /mnt/FIC/Workspace/core/infra-ops/configs/oci-juliensrv/btc-script
+mkdir -p /chemin/vers/Workspace/core/infra-ops/configs/oci-machine/btc-script
 ```
 
