@@ -1,0 +1,32 @@
+#
+# Auteur       : Julien Bierme
+# Fichier      : webjob-btc.service.example
+# Description  : Modele de service systemd confine pour TRACKER_HIVER_CRYPTO.sh.
+#
+################################################################################
+
+# ------------------------------------ #
+#    DEBUT   webjob-btc.service        #
+# ------------------------------------ #
+
+[Unit]
+Description=Execution quotidienne du tracker hiver crypto BTC
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=webjobs
+Group=webjobs
+SupplementaryGroups=www-data
+UMask=0027
+ExecStart=/opt/web-scripts/btc-script/TRACKER_HIVER_CRYPTO.sh
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/webjobs/btc-script /var/www/html/MASTER_DATA.json
+
+# ---------------------------------------------------------------------------- #
+#                                    FIN                                       #
+# ---------------------------------------------------------------------------- #

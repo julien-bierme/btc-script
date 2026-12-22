@@ -1,0 +1,16 @@
+# Ne jamais versionner la vraie config ni les secrets dans le depot generique
+src/*.conf
+!src/*.conf.example
+src/secrets.env
+*.vault.*
+*.secret
+*.key
+.env
+
+# Fichiers temporaires et donnees d'execution
+TEMP_*.json
+SAUVEGARDES_1MOIS/
+log_btc.txt
+.DS_Store
+Thumbs.db
+*.swp

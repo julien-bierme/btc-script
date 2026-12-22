@@ -1,0 +1,43 @@
+#
+# Auteur       : Julien Bierme
+# Fichier      : TRACKER_HIVER_CRYPTO.conf.example
+# Description  : Modele de configuration pour TRACKER_HIVER_CRYPTO.sh.
+#
+################################################################################
+
+# ------------------------------------ #
+#  DEBUT TRACKER_HIVER_CRYPTO.conf     #
+# ------------------------------------ #
+
+# Chemins de travail et de publication web (a adapter selon votre serveur)
+NAME_FICHIER_MAITRE="MASTER_DATA.json"
+DOSSIER_SCRIPT="/var/lib/webjobs/btc-script"
+DOSSIER_WEB="/var/www/html"
+DOSSIER_SAUVEGARDE="/var/lib/webjobs/btc-script/SAUVEGARDES_1MOIS"
+RETENTION_JOURS=30
+
+# Parametres HTTP
+USER_AGENT="Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
+TIMEOUT_CURL=20
+TIMEOUT_COINMETRICS=30
+
+# Endpoints API (Yahoo, Fear & Greed, BGeometrics, fallback CoinMetrics)
+URL_YAHOO="https://query1.finance.yahoo.com/v8/finance/chart/BTC-EUR"
+PARAMS_YAHOO="range=5d&interval=1d"
+URL_FNG="https://api.alternative.me/fng/?limit=15"
+URL_BGEOMETRICS="https://bitcoin-data.com/v1/mvrv-zscore"
+URL_BGEOMETRICS_API="https://api.bgeometrics.com/v1/mvrv-zscore"
+
+# Laisser vide ici : renseigner la vraie cle dans secrets.env (droits 0600)
+TOKEN_BGEOMETRICS=""
+
+URL_COINMETRICS="https://community-api.coinmetrics.io/v4/timeseries"
+PARAMS_CM_1="asset-metrics?assets=btc&metrics=CapMrktCurUSD,CapMVRVCur"
+PARAMS_CM_2="frequency=1d&start_time=2010-07-18&page_size=10000"
+
+# Seuil de declenchement d'alerte (score sur 9)
+SEUIL_ALERTE_SCORE=6
+
+# ---------------------------------------------------------------------------- #
+#                                    FIN                                       #
+# ---------------------------------------------------------------------------- #

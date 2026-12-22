@@ -1,0 +1,26 @@
+#
+# Auteur       : Julien Bierme
+# Fichier      : webjob-btc.timer
+# Description  : Timer systemd quotidien (12h00 et 18h00) pour le tracker BTC.
+#
+################################################################################
+
+# ------------------------------------ #
+#    DEBUT   webjob-btc.timer          #
+# ------------------------------------ #
+
+[Unit]
+Description=Timer quotidien tracker hiver crypto BTC
+
+[Timer]
+OnCalendar=*-*-* 12:00:00
+OnCalendar=*-*-* 18:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+
+# ---------------------------------------------------------------------------- #
+#                                    FIN                                       #
+# ---------------------------------------------------------------------------- #
+

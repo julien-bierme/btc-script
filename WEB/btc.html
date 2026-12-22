@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- CSP pour autoriser jsdelivr sans bloquer Echarts -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; connect-src 'self';">
+
+    <title>Hiver Crypto Tracker</title>
+    <link rel="icon" type="image/png" href="favicon.png">
+
+    <!-- ECharts -->
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+
+    <style>
+        :root {
+            --bg-color: #FFFFFF;
+            --panel-bg: #FCFAFF;
+            --text-main: #676899;
+            --text-muted: #404040;
+            --accent: #58a6ff;
+            --danger: #f85149;
+            --success: #3fb950;
+            --warning: #d29922;
+            --border: #C4C6FF;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 20px;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        #error-banner {
+            display: none;
+            background-color: var(--danger);
+            color: white;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .explanation {
+            background-color: var(--panel-bg);
+            padding: 20px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            margin-bottom: 30px;
+        }
+
+        .dashboard {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .score-box {
+            flex: 1;
+            background-color: var(--panel-bg);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .score-value {
+            font-size: 4rem;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+
+        .score-good { color: var(--success); }
+        .score-warn { color: var(--warning); }
+        .score-danger { color: var(--danger); text-shadow: 0 0 10px rgba(248, 81, 73, 0.5); }
+
+        .details-box {
+            flex: 2;
+            background-color: var(--panel-bg);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 20px;
+        }
+
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border);
+        }
+        .detail-row:last-child { border-bottom: none; }
+
+        .valeur-reelle {
+            color: var(--accent);
+            margin-right: 15px;
+            font-family: monospace;
+            font-size: 1.1em;
+        }
+
+        .chart-container {
+            background-color: var(--panel-bg);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+
+        .chart {
+            width: 100%;
+            height: 500px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="error-banner"></div>
+
+    <div class="header">
+        <h1>Hiver Crypto Tracker</h1>
+        <p style="color: var(--text-muted);" id="last-update">Dernière mise à jour : Chargement...</p>
+    </div>
+
+    <div class="explanation">
+        <h3>À propos de cet outil</h3>
+        <p>Ce tableau de bord surveille quotidiennement la blockchain et les sentiments du marché pour identifier l'épuisement des vendeurs (l'Hiver Crypto).</p>
+        <ul>
+            <li><strong>Chute ATH :</strong> Baisse sévère de plus de -35% par rapport au sommet historique.</li>
+            <li><strong>MVRV Z-Score :</strong> Le prix du marché se rapproche de la valeur réelle réalisée par le réseau (Seuil : < 1.0).</li>
+            <li><strong>Fear & Greed :</strong> Peur persistante et épuisement des acheteurs (Seuil moy 7j : < 30).</li>
+            <li><strong>Action :</strong> Un score total supérieur ou égal à 6/9 indique une zone d'accumulation historique.</li>
+        </ul>
+    </div>
+
+    <div class="dashboard">
+        <div class="score-box">
+            <h3>Score de Confluence Actuel</h3>
+            <div id="main-score" class="score-value">--/9</div>
+            <div id="score-status">En attente des données...</div>
+        </div>
+        <div class="details-box">
+            <h3>Détail du déclencheur (D-1)</h3>
+            <div class="detail-row">
+                <span>Chute par rapport à l'ATH (> -35%)</span>
+                <div>
+                    <span id="val-ath" class="valeur-reelle">--%</span>
+                    <strong id="det-ath">--/2 pts</strong>
+                </div>
+            </div>
+            <div class="detail-row">
+                <span>MVRV Z-Score (< 1.0)</span>
+                <div>
+                    <span id="val-mvrv" class="valeur-reelle">--</span>
+                    <strong id="det-mvrv">--/3 pts</strong>
+                </div>
+            </div>
+            <div class="detail-row">
+	       	           <span>Fear & Greed (< 30)</span>
+                <div>
+                    <span id="val-fng" class="valeur-reelle">--</span>
+                    <strong id="det-fng">--/3 pts</strong>
+                </div>
+            </div>
+            <div class="detail-row">
+                <span>Sentiments RSS (Ratio > 2)</span>
+                <div>
+                    <span class="valeur-reelle">N/A</span>
+                    <strong id="det-rss">0/1 pt</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="chart-container">
+        <h3>1. Fear & Greed vs Prix du Bitcoin</h3>
+        <div id="chart-fng" class="chart"></div>
+    </div>
+
+    <div class="chart-container">
+        <h3>2. Valorisation Fondamentale : MVRV Z-Score vs Prix</h3>
+        <div id="chart-mvrv" class="chart"></div>
+    </div>
+
+    <div class="chart-container">
+      <h3>3. Historique du Score de Confluence (Depuis Février 2018)</h3>
+        <div id="chart-score" class="chart"></div>
+    </div>
+</div>
+
+<script>
+    function safeText(id, text) {
+        const el = document.getElementById(id);
+        if(el) el.textContent = text;
+    }
+
+    function showError(message) {
+        const banner = document.getElementById('error-banner');
+        banner.style.display = 'block';
+	       banner.textContent = banner.textContent
+          ? banner.textContent + " | " + message
+          : "ALERTE SÉCURITÉ/DONNÉES : " + message;
+    }
+
+    fetch('MASTER_DATA.json')
+        .then(response => {
+            if (!response.ok) throw new Error("Impossible de charger le fichier MASTER_DATA.json");
+            return response.json();
+        })
+        .then(data => {
+            verifierEtatDonnees(data.meta);
+            mettreAJourDashboard(data.historique[data.historique.length - 1], data.meta.derniere_maj);
+            // Echarts pour les graphs
+            if (typeof echarts !== 'undefined') {
+                dessinerGraphiques(data.historique);
+            } else {
+                showError("La librairie Echarts n'a pas pu se charger correctement.");
+            }
+        })
+        .catch(error => {
+            showError(error.message);
+        });
+
+    function verifierEtatDonnees(meta) {
+        if (!meta) throw new Error("Métadonnées manquantes.");
+        if (meta.erreurs_api.coingecko || meta.erreurs_api.alternative_me || meta.erreurs_api.bgeometrics) {
+            showError("Le script Bash a signalé une erreur de connexion à l'une des API.");
+        }
+        const derniereMajDate = new Date(meta.derniere_maj);
+        const differenceHeures = (new Date() - derniereMajDate) / (1000 * 60 * 60);
+        if (differenceHeures > 36) {
+            showError(`Données périmées. Dernière mise à jour il y a ${Math.round(differenceHeures)} heures. Le CRON a peut-être planté.`);
+        }
+    }
+
+    function mettreAJourDashboard(dernierJour, dateMaj) {
+        if (!dernierJour) return;
+
+        const dateIso = new Date(dateMaj).toLocaleString('fr-FR', { timeZone: 'UTC' });
+        safeText('last-update', `Dernière mise à jour : ${dateIso} UTC (Données du ${dernierJour.date})`);
+
+	       // Gestion du score global
+        const scoreBrut = dernierJour.score_total;
+        const scoreInvalide = (scoreBrut === null || scoreBrut === "null" || scoreBrut === undefined);
+        const scoreEl = document.getElementById('main-score');
+
+        if (scoreInvalide) {
+            safeText('main-score', 'ERR');
+            scoreEl.className = 'score-value score-danger';
+            safeText('score-status', '❌ Données incomplètes — score non calculé');
+            showError(`Score non calculable pour le ${dernierJour.date} (indicateur manquant, ex: MVRV Z-Score).`);
+        } else {
+            safeText('main-score', `${scoreBrut}/9`);
+            if (scoreBrut >= 6) {
+                scoreEl.className = 'score-value score-danger';
+                safeText('score-status', '🔥 ALERTE : ZONE D\'ACHAT HISTORIQUE');
+            } else if (scoreBrut >= 3) {
+                scoreEl.className = 'score-value score-warn';
+                safeText('score-status', '⚠ Accumulation lente détectée');
+            } else {
+                scoreEl.className = 'score-value score-good';
+                safeText('score-status', 'Marché neutre ou haussier');
+            }
+        }
+
+        // Calcul dynamique et affichage des valeurs et des points
+        const details = dernierJour.details_score;
+
+        // Chute ATH
+        let chutePct = "0.0";
+        if (dernierJour.ath_eur > 0) {
+            chutePct = (((dernierJour.prix_eur - dernierJour.ath_eur) / dernierJour.ath_eur) * 100).toFixed(1);
+        }
+        safeText('val-ath', `${chutePct}%`);
+        safeText('det-ath', `${details.chute_ath}/2 pts`);
+
+	       // MVRV
+        const mvrvOk = (dernierJour.mvrv_z !== "null" && dernierJour.mvrv_z !== null);
+        safeText('val-mvrv', mvrvOk ? dernierJour.mvrv_z : 'N/A');
+        safeText('det-mvrv', mvrvOk ? `${details.mvrv}/3 pts` : 'ERR /3 pts');
+
+        // FNG
+        const fngOk = (dernierJour.fng !== "null" && dernierJour.fng !== null);
+        safeText('val-fng', fngOk ? dernierJour.fng : 'N/A');
+        safeText('det-fng', fngOk ? `${details.fng}/3 pts` : 'ERR /3 pts');
+    }
+
+    function dessinerGraphiques(historique) {
+        const dates = [];
+        const prix = [];
+        const ath = [];
+        const fng = [];
+        const mvrv = [];
+        const scoreDates = [];
+        const scores = [];
+
+        historique.forEach(jour => {
+            dates.push(jour.date);
+            prix.push(jour.prix_eur);
+            ath.push(jour.ath_eur);
+            fng.push(jour.fng !== "null" ? jour.fng : null);
+            mvrv.push(jour.mvrv_z !== "null" ? jour.mvrv_z : null);
+
+            if (jour.timestamp >= 1517443200) {
+                scoreDates.push(jour.date);
+                scores.push(jour.score_total !== "null" && jour.score_total !== null ? jour.score_total : null);
+            }
+        });
+
+        const chartOptions = {
+            backgroundColor: '#161b22',
+            textStyle: { color: '#c9d1d9' },
+            tooltip: { trigger: 'axis', axisPointer: { type: 'cross' } },
+            legend: { textStyle: { color: '#c9d1d9' }, top: 10 },
+            grid: { left: '3%', right: '3%', bottom: '15%', containLabel: true },
+            dataZoom: [
+                { type: 'inside', start: 80, end: 100 },
+                { type: 'slider', start: 80, end: 100, textStyle: { color: '#c9d1d9' } }
+            ]
+        };
+
+        const chartFng = echarts.init(document.getElementById('chart-fng'));
+        chartFng.setOption({
+            ...chartOptions,
+            xAxis: { type: 'category', data: dates },
+            yAxis: [
+                { type: 'log', name: 'Prix (EUR)', max: 200000, logBase: 10, splitLine: { show: false } },
+                { type: 'value', name: 'Fear & Greed', min: 0, max: 100, splitLine: { lineStyle: { color: '#30363d' } } }
+            ],
+            series: [
+                { name: 'Prix BTC', type: 'line', data: prix, yAxisIndex: 0, showSymbol: false, lineStyle: { color: '#f7931a', width: 2 } },
+                { name: 'ATH', type: 'line', data: ath, yAxisIndex: 0, showSymbol: false, lineStyle: { color: '#8b949e', width: 1, type: 'dashed' } },
+                { name: 'Fear & Greed', type: 'line', data: fng, yAxisIndex: 1, showSymbol: false, lineStyle: { color: '#58a6ff', width: 1 }, areaStyle: { color: 'rgba(88, 166, 255, 0.1)' } }
+            ]
+        });
+
+        const chartMvrv = echarts.init(document.getElementById('chart-mvrv'));
+        chartMvrv.setOption({
+            ...chartOptions,
+            xAxis: { type: 'category', data: dates },
+            yAxis: [
+                { type: 'log', name: 'Prix (EUR)', min:10000, max: 200000, logBase: 10, splitLine: { show: false } },
+                { type: 'value', name: 'MVRV Z-Score', splitLine: { lineStyle: { color: '#30363d' } } }
+            ],
+            series: [
+                { name: 'Prix BTC', type: 'line', data: prix, yAxisIndex: 0, showSymbol: false, lineStyle: { color: '#f7931a', width: 2 } },
+                { name: 'ATH', type: 'line', data: ath, yAxisIndex: 0, showSymbol: false, lineStyle: { color: '#8b949e', width: 1, type: 'dashed' } },
+                { name: 'MVRV Z-Score', type: 'line', data: mvrv, yAxisIndex: 1, showSymbol: false, lineStyle: { color: '#3fb950', width: 1 },
+                  markLine: { data: [{ yAxis: 1.0, name: 'Seuil Hiver' }], lineStyle: { color: '#f85149' } } }
+            ]
+        });
+
+        const chartScore = echarts.init(document.getElementById('chart-score'));
+        chartScore.setOption({
+            ...chartOptions,
+            dataZoom: [
+                { type: 'inside', start: 0, end: 100 },
+                { type: 'slider', start: 0, end: 100, textStyle: { color: '#c9d1d9' } }
+            ],
+            xAxis: { type: 'category', data: scoreDates },
+            yAxis: { type: 'value', name: 'Score Global', min: 0, max: 9, splitLine: { lineStyle: { color: '#30363d' } } },
+            series: [
+                {
+                    name: 'Score de Confluence',
+                    type: 'bar',
+                    data: scores,
+                    itemStyle: {
+                        color: function(params) {
+                            if (params.value >= 6) return '#f85149';
+                            if (params.value >= 3) return '#d29922';
+                            return '#3fb950';
+                        }
+                    }
+                },
+                {
+                    name: 'Seuil Achat (6+)',
+                    type: 'line',
+                    markLine: { data: [{ yAxis: 6 }], lineStyle: { color: '#f85149', width: 2 } }
+                }
+            ]
+        });
+
+        window.addEventListener('resize', function() {
+            chartFng.resize();
+            chartMvrv.resize();
+            chartScore.resize();
+        });
+    }
+</script>
+
+</body>
+</html>
