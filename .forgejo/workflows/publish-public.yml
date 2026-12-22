@@ -174,7 +174,7 @@ jobs:
         env:
           FORGEJO_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITLAB_PAT: ${{ secrets.GITLAB_PAT }}
-          GITHUB_PUBLIC_PAT: ${{ secrets.GITHUB_PUBLIC_PAT }}
+          GITHB_PUBLIC_PAT: ${{ secrets.GITHB_PUBLIC_PAT }}
           GITLAB_USER: ${{ vars.GITLAB_USER || 'julienbm' }}
           GITHUB_USER: ${{ vars.GITHUB_USER || 'julien-bierme' }}
           REPO_FULL: ${{ github.repository }}
@@ -224,7 +224,7 @@ jobs:
           # --- 2. GitHub public (miroir secondaire Gemini) ---
           echo "Verification depot GitHub : $GITHUB_USER/$REPO_NAME"
           CODE_GH=$(curl -s -o /dev/null -w '%{http_code}' \
-            -H "Authorization: Bearer $GITHUB_PUBLIC_PAT" \
+            -H "Authorization: Bearer $GITHB_PUBLIC_PAT" \
             -H "Accept: application/vnd.github+json" \
             "https://api.github.com/repos/$GITHUB_USER/$REPO_NAME")
 
@@ -234,7 +234,7 @@ jobs:
             PAYLOAD_GH=$(jq -n --arg n "$REPO_NAME" --arg d "$REPO_DESC" \
               '{name: $n, description: $d, private: false}')
             CODE_CR=$(curl -s -o /dev/null -w '%{http_code}' -X POST \
-              -H "Authorization: Bearer $GITHUB_PUBLIC_PAT" \
+              -H "Authorization: Bearer $GITHB_PUBLIC_PAT" \
               -H "Accept: application/vnd.github+json" \
               -H "Content-Type: application/json" \
               -d "$PAYLOAD_GH" "https://api.github.com/user/repos")
@@ -249,7 +249,7 @@ jobs:
             exit 1
           fi
 
-          AUTH_GH=$(printf 'x-access-token:%s' "$GITHUB_PUBLIC_PAT" | base64 -w 0)
+          AUTH_GH=$(printf 'x-access-token:%s' "$GITHB_PUBLIC_PAT" | base64 -w 0)
           git -c http.extraheader="Authorization: Basic $AUTH_GH" \
             push "https://github.com/$GITHUB_USER/$REPO_NAME.git" \
             "HEAD:refs/heads/main"
