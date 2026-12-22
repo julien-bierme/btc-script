@@ -328,7 +328,7 @@ FN_TRAITEMENT_QUOTIDIEN()
   fi
 
   FILTRE_FNG_MOY='[.data[] | select(((.timestamp | tonumber) | todateiso8601)'
-  FILTRE_FNG_MOY="$FILTRE_FNG_MOY[0:10] <= \$d) | .value | tonumber][0:7]"
+  FILTRE_FNG_MOY="${FILTRE_FNG_MOY}[0:10] <= \$d) | .value | tonumber][0:7]"
   FILTRE_FNG_MOY="$FILTRE_FNG_MOY | (add / length)"
   FNG_MOYEN=$(jq -r --arg d "$DATE_CIBLE" "$FILTRE_FNG_MOY" "$TEMP_FNG")
 
