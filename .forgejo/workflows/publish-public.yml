@@ -188,74 +188,102 @@ jobs:
             | jq -r '.description // ""')
 
           # --- 1. GitLab.com (miroir principal) ---
-          echo "Verification depot GitLab : $GITLAB_USER/$REPO_NAME"
-          CODE_GL=$(curl -s -o /dev/null -w '%{http_code}' \
-            -H "PRIVATE-TOKEN: $GITLAB_PAT" \
-            "https://gitlab.com/api/v4/projects/${GITLAB_USER}%2F${REPO_NAME}")
-
-          if [ "$CODE_GL" = "404" ]
+          if [ "$SYNC_GITLAB_PUBLIC" = "true" ] 
           then
-            echo "Creation automatique du depot public sur GitLab.com..."
-            PAYLOAD_GL=$(jq -n --arg n "$REPO_NAME" --arg d "$REPO_DESC" \
-              '{name: $n, path: $n, description: $d, visibility: "public"}')
-            CODE_CR=$(curl -s -o /dev/null -w '%{http_code}' -X POST \
+            echo "Verification depot GitLab : $GITLAB_USER/$REPO_NAME"
+            CODE_GL=$(curl -s -o /dev/null -w '%{http_code}' \
               -H "PRIVATE-TOKEN: $GITLAB_PAT" \
-              -H "Content-Type: application/json" \
-              -d "$PAYLOAD_GL" "https://gitlab.com/api/v4/projects")
-            if [ "$CODE_CR" != "201" ]
+              "https://gitlab.com/api/v4/projects/${GITLAB_USER}%2F${REPO_NAME}")
+
+            if [ "$CODE_GL" = "404" ]
             then
-              echo "[ERREUR] Echec creation GitLab (HTTP $CODE_CR)." >&2
+              echo "Creation automatique du depot public sur GitLab.com..."
+              PAYLOAD_GL=$(jq -n --arg n "$REPO_NAME" --arg d "$REPO_DESC" \
+                '{name: $n, path: $n, description: $d, visibility: "public"}')
+              CODE_CR=$(curl -s -o /dev/null -w '%{http_code}' -X POST \
+                -H "PRIVATE-TOKEN: $GITLAB_PAT" \
+                -H "Content-Type: application/json" \
+                -d "$PAYLOAD_GL" "https://gitlab.com/api/v4/projects")
+              if [ "$CODE_CR" != "201" ]
+              then
+                echo "[ERREUR] Echec creation GitLab (HTTP $CODE_CR)." >&2
+                exit 1
+              fi
+            elif [ "$CODE_GL" != "200" ]
+            then
+              echo "[ERREUR] Reponse API GitLab inattendue (HTTP $CODE_GL)." >&2
               exit 1
             fi
-          elif [ "$CODE_GL" != "200" ]
-          then
-            echo "[ERREUR] Reponse API GitLab inattendue (HTTP $CODE_GL)." >&2
-            exit 1
-          fi
 
-          AUTH_GL=$(printf 'oauth2:%s' "$GITLAB_PAT" | base64 -w 0)
-          git -c http.extraheader="Authorization: Basic $AUTH_GL" \
-            push "https://gitlab.com/$GITLAB_USER/$REPO_NAME.git" \
-            "HEAD:refs/heads/main"
-          git -c http.extraheader="Authorization: Basic $AUTH_GL" \
-            push --tags "https://gitlab.com/$GITLAB_USER/$REPO_NAME.git"
-          echo "[OK] Push HTTPS GitLab.com termine."
+            AUTH_GL=$(printf 'oauth2:%s' "$GITLAB_PAT" | base64 -w 0)
+            git -c http.extraheader="Authorization: Basic $AUTH_GL" \
+              push "https://gitlab.com/$GITLAB_USER/$REPO_NAME.git" \
+              "HEAD:refs/heads/main"
+            git -c http.extraheader="Authorization: Basic $AUTH_GL" \
+              push --tags "https://gitlab.com/$GITLAB_USER/$REPO_NAME.git"
+            echo "[OK] Push HTTPS GitLab.com termine."
+          fi
 
           # --- 2. GitHub public (miroir secondaire Gemini) ---
-          echo "Verification depot GitHub : $GITHUB_USER/$REPO_NAME"
-          CODE_GH=$(curl -s -o /dev/null -w '%{http_code}' \
-            -H "Authorization: Bearer $GITHB_PUBLIC_PAT" \
-            -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/$GITHUB_USER/$REPO_NAME")
-
-          if [ "$CODE_GH" = "404" ]
-          then
-            echo "Creation automatique du depot public sur GitHub..."
-            PAYLOAD_GH=$(jq -n --arg n "$REPO_NAME" --arg d "$REPO_DESC" \
-              '{name: $n, description: $d, private: false}')
-            CODE_CR=$(curl -s -o /dev/null -w '%{http_code}' -X POST \
+          if [ "$SYNC_GITHB_PUBLIC" = "true" ]
+            echo "Verification depot GitHub : $GITHUB_USER/$REPO_NAME"
+            CODE_GH=$(curl -s -o /dev/null -w '%{http_code}' \
               -H "Authorization: Bearer $GITHB_PUBLIC_PAT" \
               -H "Accept: application/vnd.github+json" \
-              -H "Content-Type: application/json" \
-              -d "$PAYLOAD_GH" "https://api.github.com/user/repos")
-            if [ "$CODE_CR" != "201" ]
+              "https://api.github.com/repos/$GITHUB_USER/$REPO_NAME")
+
+            if [ "$CODE_GH" = "404" ]
             then
-              echo "[ERREUR] Echec creation GitHub (HTTP $CODE_CR)." >&2
+              echo "Creation automatique du depot public sur GitHub..."
+              PAYLOAD_GH=$(jq -n --arg n "$REPO_NAME" --arg d "$REPO_DESC" \
+                '{name: $n, description: $d, private: false}')
+              CODE_CR=$(curl -s -o /dev/null -w '%{http_code}' -X POST \
+                -H "Authorization: Bearer $GITHB_PUBLIC_PAT" \
+                -H "Accept: application/vnd.github+json" \
+                -H "Content-Type: application/json" \
+                -d "$PAYLOAD_GH" "https://api.github.com/user/repos")
+              if [ "$CODE_CR" != "201" ]
+              then
+                echo "[ERREUR] Echec creation GitHub (HTTP $CODE_CR)." >&2
+                exit 1
+              fi
+            elif [ "$CODE_GH" != "200" ]
+            then
+              echo "[ERREUR] Reponse API GitHub inattendue (HTTP $CODE_GH)." >&2
               exit 1
             fi
-          elif [ "$CODE_GH" != "200" ]
-          then
-            echo "[ERREUR] Reponse API GitHub inattendue (HTTP $CODE_GH)." >&2
-            exit 1
+
+            AUTH_GH=$(printf 'x-access-token:%s' "$GITHB_PUBLIC_PAT" | base64 -w 0)
+            git -c http.extraheader="Authorization: Basic $AUTH_GH" \
+              push "https://github.com/$GITHUB_USER/$REPO_NAME.git" \
+              "HEAD:refs/heads/main"
+            git -c http.extraheader="Authorization: Basic $AUTH_GH" \
+              push --tags "https://github.com/$GITHUB_USER/$REPO_NAME.git"
+            echo "[OK] Push HTTPS GitHub public termine."
           fi
 
-          AUTH_GH=$(printf 'x-access-token:%s' "$GITHB_PUBLIC_PAT" | base64 -w 0)
-          git -c http.extraheader="Authorization: Basic $AUTH_GH" \
-            push "https://github.com/$GITHUB_USER/$REPO_NAME.git" \
-            "HEAD:refs/heads/main"
-          git -c http.extraheader="Authorization: Basic $AUTH_GH" \
-            push --tags "https://github.com/$GITHUB_USER/$REPO_NAME.git"
-          echo "[OK] Push HTTPS GitHub public termine."
+      - name: Sync Google Drive GITHUB_PUBLIC (Google Docs)
+        if: >-
+          (github.ref == 'refs/heads/main' ||
+          startsWith(github.ref, 'refs/tags/v')) &&
+          (vars.SYNC_DRIVE_PUBLIC || 'true') == 'true'
+        shell: bash
+        env:
+          RCLONE_CONF_GDRIVE: ${{ secrets.RCLONE_CONF_GDRIVE }}
+          REPO_FULL: ${{ github.repository }}
+        run: |
+          set -e
+          umask 077
+          REPO_NAME=$(basename "$REPO_FULL")
+          TMP_RC=$(mktemp)
+          trap 'rm -f "$TMP_RC"' EXIT
+          printf '%s\n' "$RCLONE_CONF_GDRIVE" > "$TMP_RC"
+          /usr/local/bin/sync-drive.bash \
+            --mode public \
+            --src "$PWD" \
+            --remote-dir "GITHUB_PUBLIC/$REPO_NAME" \
+            --rclone-conf "$TMP_RC" \
+            --prefix "$REPO_NAME"
 
 # ---------------------------------------------------------------------------- #
 #                                    FIN                                       #
