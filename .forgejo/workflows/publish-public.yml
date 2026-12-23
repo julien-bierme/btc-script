@@ -6,7 +6,7 @@
 ################################################################################
 
 # ------------------------------------ #
-#   DEBUT   publish-public.yml         #
+#    DEBUT      publish-public.yml     #
 # ------------------------------------ #
 
 ---
@@ -19,6 +19,7 @@ on:
       - "test-*"
     tags:
       - "v*"
+  workflow_dispatch:
 
 jobs:
   verify-and-mirror:
@@ -97,6 +98,7 @@ jobs:
             for MOTIF in $FORBIDDEN_PATTERNS
             do
               IFS="$OLD_IFS"
+              MOTIF=$(printf "%s" "$MOTIF" | tr -d '\r')
               if [ -z "$MOTIF" ]
               then
                 IFS='
@@ -177,6 +179,8 @@ jobs:
           GITHB_PUBLIC_PAT: ${{ secrets.GITHB_PUBLIC_PAT }}
           GITLAB_USER: ${{ vars.GITLAB_USER || 'julienbm' }}
           GITHUB_USER: ${{ vars.GITHUB_USER || 'julien-bierme' }}
+          SYNC_GITLAB_PUBLIC: ${{ vars.SYNC_GITLAB_PUBLIC || 'true' }}
+          SYNC_GITHB_PUBLIC: ${{ vars.SYNC_GITHB_PUBLIC || 'true' }}
           REPO_FULL: ${{ github.repository }}
         run: |
           set -e
@@ -188,7 +192,7 @@ jobs:
             | jq -r '.description // ""')
 
           # --- 1. GitLab.com (miroir principal) ---
-          if [ "$SYNC_GITLAB_PUBLIC" = "true" ] 
+          if [ "$SYNC_GITLAB_PUBLIC" = "true" ]
           then
             echo "Verification depot GitLab : $GITLAB_USER/$REPO_NAME"
             CODE_GL=$(curl -s -o /dev/null -w '%{http_code}' \
@@ -226,6 +230,7 @@ jobs:
 
           # --- 2. GitHub public (miroir secondaire Gemini) ---
           if [ "$SYNC_GITHB_PUBLIC" = "true" ]
+          then
             echo "Verification depot GitHub : $GITHUB_USER/$REPO_NAME"
             CODE_GH=$(curl -s -o /dev/null -w '%{http_code}' \
               -H "Authorization: Bearer $GITHB_PUBLIC_PAT" \
