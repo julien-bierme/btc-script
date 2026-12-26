@@ -1,6 +1,13 @@
 # Tracker Hiver Crypto (`btc-script`)
 
+![Architecture](https://img.shields.io/badge/Architecture-Docs--as--Code%20%7C%20SSOT-0f62fe)
+![Securite](https://img.shields.io/badge/Securite-Zero--Trust%20%7C%20Fail--Closed-198038)
+![Stack](https://img.shields.io/badge/Stack-Bash%20%7C%20Ansible%20%7C%20Forgejo%20CI-393939)
+![Licence](https://img.shields.io/badge/Licence-MIT-blue)
+
 Un tracker 100 % statique et auto-hébergé permettant de détecter les zones d'accumulation long terme sur le Bitcoin (les « hivers cryptos ») à partir de métriques on-chain et macro-économiques, sans base de données ni backend exposé.
+
+==🔴**Démo journalière**== : **[julienbm.netlib.re/btc](https://julien.netlib.re/btc.html)**
 
 ## Logique de calcul
 
