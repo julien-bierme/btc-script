@@ -7,7 +7,8 @@
 
 Un tracker 100 % statique et auto-hébergé permettant de détecter les zones d'accumulation long terme sur le Bitcoin (les « hivers cryptos ») à partir de métriques on-chain et macro-économiques, sans base de données ni backend exposé.
 
-==🔴**Démo journalière**== : **[julienbm.netlib.re/btc](https://julien.netlib.re/btc.html)**
+==🔴**Démo journalière**== : **[Lien d'une page journalière sur mon site vitrine](https://link.infini.fr/btc-6)**
+
 
 ## Logique de calcul
 
