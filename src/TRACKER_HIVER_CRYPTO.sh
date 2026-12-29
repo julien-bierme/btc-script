@@ -532,6 +532,38 @@ fi
 FN_AFFICHER_RESUME
 FN_PUBLIER_WEB
 
+# Notification SMTP HTML (1 mail max/jour si seuil atteint ou score null)
+if [ "${ALERT_BTC_ENABLED:-false}" = "true" ] && [ -x "${ALERT_BTC_BIN:-/usr/local/bin/send-alert.py}" ]
+then
+  TODAY_STAMP=$(date +%Y-%m-%d)
+  LAST_STAMP=""
+  if [ -f "${ALERT_BTC_STAMP_FILE:-/tmp/btc_last_alert_date}" ]
+  then
+    LAST_STAMP=$(cat "${ALERT_BTC_STAMP_FILE:-/tmp/btc_last_alert_date}")
+  fi
+
+  if [ "$LAST_STAMP" != "$TODAY_STAMP" ]
+  then
+    if [ -z "${SCORE_TOTAL:-}" ] || [ "${SCORE_TOTAL:-}" = "null" ]
+    then
+      "$ALERT_BTC_BIN" \
+        --tag CRITICAL \
+        --env-file "${ALERT_BTC_ENV_FILE:-}" \
+        --subject "btc-script : score null (API ou parsing en echec)" \
+        --body "La collecte TRACKER_HIVER_CRYPTO.sh du $TODAY_STAMP n'a pas pu calculer score_total." \
+        && echo "$TODAY_STAMP" > "${ALERT_BTC_STAMP_FILE:-/tmp/btc_last_alert_date}" || true
+    elif [ "${SCORE_TOTAL:-0}" -ge "${SEUIL_ALERTE_SCORE:-6}" ] 2>/dev/null
+    then
+      "$ALERT_BTC_BIN" \
+        --tag BTC \
+        --env-file "${ALERT_BTC_ENV_FILE:-}" \
+        --subject "Hiver Crypto : score $SCORE_TOTAL / 9 (seuil ${SEUIL_ALERTE_SCORE:-6})" \
+        --body "Le score d'accumulation Bitcoin a atteint **$SCORE_TOTAL / 9** le $TODAY_STAMP." \
+        && echo "$TODAY_STAMP" > "${ALERT_BTC_STAMP_FILE:-/tmp/btc_last_alert_date}" || true
+    fi
+  fi
+fi
+
 exit $EX_OK
 
 # ---------------------------------------------------------------------------- #
